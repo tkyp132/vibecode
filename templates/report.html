@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Отчёт по заявкам{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="mb-1">Отчёт по заявкам</h4>
+      <p class="text-muted small mb-0">
+        Сводка по количеству и статусам заявок на закупку.
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('export_xls') }}" class="btn btn-outline-success">
+        Экспорт в Excel
+      </a>
+      <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+        К заявкам
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-1">Всего заявок</div>
+          <div class="h3 mb-0">{{ total_count }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-1">Суммарная ориентировочная стоимость</div>
+          <div class="h4 mb-0">
+            {{ '%.2f'|format(total_estimated) }} ₽
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-2">Заявки по статусам</div>
+          <ul class="list-unstyled mb-0 small">
+            {% for s in statuses %}
+              <li class="d-flex justify-content-between">
+                <span>{{ s }}</span>
+                <span class="fw-semibold">{{ by_status.get(s, 0) }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <h6 class="mb-3">Все заявки</h6>
+      {% if not requests %}
+        <p class="text-muted small mb-0">Заявок пока нет.</p>
+      {% else %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Название</th>
+                <th>Инициатор</th>
+                <th>Подразделение</th>
+                <th>Количество</th>
+                <th>Ед. изм.</th>
+                <th>Оценка, ₽</th>
+                <th>Статус</th>
+                <th>Создано</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in requests %}
+                <tr>
+                  <td>{{ r.id }}</td>
+                  <td>{{ r.title }}</td>
+                  <td>{{ r.requester }}</td>
+                  <td>{{ r.department or '-' }}</td>
+                  <td>{{ r.quantity }}</td>
+                  <td>{{ r.unit or '' }}</td>
+                  <td>
+                    {% if r.estimated_price %}
+                      {{ '%.2f'|format(r.estimated_price) }}
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                  <td>{{ r.status }}</td>
+                  <td>{{ r.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+

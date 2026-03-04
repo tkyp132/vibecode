@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Заявки на закупку{% endblock %}
+
+{% block content %}
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white border-0 pb-0">
+          <h5 class="card-title mb-1">Новая заявка</h5>
+          <p class="text-muted small mb-0">
+            Заполните форму, чтобы подать заявку на закупку.
+          </p>
+        </div>
+        <div class="card-body">
+          <form method="post" action="{{ url_for('create_request') }}" class="needs-validation" novalidate>
+            <div class="mb-3">
+              <label for="title" class="form-label">Название *</label>
+              <input type="text" class="form-control" id="title" name="title" required>
+              <div class="invalid-feedback">Введите краткое название закупки.</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="description" class="form-label">Описание</label>
+              <textarea class="form-control" id="description" name="description" rows="3" placeholder="Что нужно купить, требования к поставщику, сроки и т.п."></textarea>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="requester" class="form-label">Инициатор *</label>
+                <input type="text" class="form-control" id="requester" name="requester" required>
+                <div class="invalid-feedback">Укажите инициатора.</div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="department" class="form-label">Подразделение</label>
+                <input type="text" class="form-control" id="department" name="department">
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label for="quantity" class="form-label">Количество</label>
+                <input type="number" min="1" step="1" class="form-control" id="quantity" name="quantity" value="1">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="unit" class="form-label">Ед. изм.</label>
+                <input type="text" class="form-control" id="unit" name="unit" value="шт.">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="estimated_price" class="form-label">Цена, ₽ (ориентир)</label>
+                <input type="text" class="form-control" id="estimated_price" name="estimated_price" placeholder="например, 15000">
+              </div>
+            </div>
+
+            <div class="d-grid">
+              <button type="submit" class="btn btn-primary">
+                Создать заявку
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0">Список заявок</h5>
+        <form class="d-flex gap-2 align-items-center" method="get" action="{{ url_for('index') }}">
+          <label for="status" class="form-label mb-0 small text-muted">Статус</label>
+          <select class="form-select form-select-sm" id="status" name="status" onchange="this.form.submit()">
+            <option value="" {% if not current_status %}selected{% endif %}>Все</option>
+            {% for s in statuses %}
+              <option value="{{ s }}" {% if current_status == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+
+      {% if not requests %}
+        <div class="card shadow-sm">
+          <div class="card-body text-center text-muted">
+            Пока нет ни одной заявки. Создайте первую с помощью формы слева.
+          </div>
+        </div>
+      {% else %}
+        <div class="list-group shadow-sm">
+          {% for r in requests %}
+            <div class="list-group-item list-group-item-action">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <div>
+                  <h6 class="mb-1">{{ r.title }}</h6>
+                  <div class="small text-muted">
+                    {{ r.requester }}
+                    {% if r.department %} · {{ r.department }}{% endif %}
+                    · {{ r.created_at.strftime('%d.%m.%Y %H:%M') }}
+                  </div>
+                </div>
+                <form method="post" action="{{ url_for('update_status', request_id=r.id) }}" class="ms-3">
+                  <select name="status" class="form-select form-select-sm status-select" onchange="this.form.submit()">
+                    {% for s in statuses %}
+                      <option value="{{ s }}" {% if r.status == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+              </div>
+
+              <div class="row small text-muted mb-1">
+                <div class="col-md-4">
+                  Количество: {{ r.quantity }} {{ r.unit or '' }}
+                </div>
+                <div class="col-md-4">
+                  {% if r.estimated_price %}
+                    Оценка: {{ '%.2f'|format(r.estimated_price) }} ₽
+                  {% else %}
+                    Оценка: не указана
+                  {% endif %}
+                </div>
+                <div class="col-md-4 text-md-end">
+                  Текущий статус:
+                  <span class="badge bg-secondary">
+                    {{ r.status }}
+                  </span>
+                </div>
+              </div>
+
+              {% if r.description %}
+                <p class="mb-0 small text-body-secondary">
+                  {{ r.description }}
+                </p>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    // Простая клиентская валидация Bootstrap
+    (function () {
+      'use strict';
+      const forms = document.querySelectorAll('.needs-validation');
+      Array.prototype.slice.call(forms).forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+          if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+          form.classList.add('was-validated');
+        }, false);
+      });
+    })();
+  </script>
+{% endblock %}
+
